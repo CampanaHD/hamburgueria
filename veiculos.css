@@ -108,13 +108,14 @@ body.compact #pageContent td{padding:6px 10px}body.compact .vh-card,body.compact
 
 /* Registro e relatório de trajetos da calculadora */
 .vk-trips-card{margin-top:16px}.vk-trips-card .form-grid{margin-top:12px}.vk-trips-card .vk-live{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--surface-2,rgba(120,120,120,.08));color:var(--text-secondary,var(--text));}.vk-trips-card #vkTripsReport{margin-top:20px}.vk-trips-card #vkTripsReport .vh-calc{margin:12px 0}.vk-trips-card table{min-width:760px}.vk-trips-card td small{color:var(--text-secondary,#888)}
-/* Relatórios avançados de abastecimento */
-.fz-advanced{margin:22px 0;padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--teal) 5%,var(--card)));box-shadow:0 8px 28px rgba(0,0,0,.045)}
-.fz-advanced header{margin-bottom:16px}.fz-advanced header h3{margin:5px 0 7px;font-size:1.22rem}.fz-advanced header p{margin:0;color:var(--muted);font-size:.9rem}
-.fz-advanced-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
-.fz-advanced-kpi{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--card);display:flex;flex-direction:column;gap:5px;min-width:0}
-.fz-advanced-kpi small,.fz-advanced-kpi span{color:var(--muted);font-size:.78rem}.fz-advanced-kpi b{font-size:1.25rem;line-height:1.25;overflow-wrap:anywhere}
-.fz-advanced-columns{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.fz-advanced-columns>.card{margin:0;min-width:0}.fz-advanced-columns h4,.fz-advanced-note h4{margin:0 0 14px}
-.fz-gap-row{padding:11px 0;border-bottom:1px solid var(--line)}.fz-gap-row:last-child{border:0}.fz-gap-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.fz-gap-days{font-weight:700;color:var(--teal)}.fz-gap-sub{font-size:.78rem;color:var(--muted);margin:5px 0 8px}.fz-gap-bar,.fz-advanced .fz-bar{height:7px;background:color-mix(in srgb,var(--teal) 12%,var(--line));border-radius:99px;overflow:hidden}.fz-gap-bar i,.fz-advanced .fz-bar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .35s}
-.fz-week-spend{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0 5px}.fz-week-spend>div{display:flex;flex-direction:column;gap:2px}.fz-week-spend small{font-size:.76rem;color:var(--muted)}.fz-advanced-note{margin-top:12px}.fz-forecast-tips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.fz-forecast-tips>div{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--card);display:flex;flex-direction:column;gap:6px}.fz-forecast-tips span{font-size:.82rem;color:var(--muted);line-height:1.45}
-@media(max-width:800px){.fz-advanced-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fz-advanced-columns{grid-template-columns:1fr}.fz-forecast-tips{grid-template-columns:1fr}}
+/* Refinamento dos gráficos de combustível: escala, rótulos e leitura em telas menores */
+.fz-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.fz-cols>.card{min-width:0;padding:clamp(14px,2vw,22px);border-radius:20px;overflow:hidden}
+.fz-cols>.card h3{font-size:clamp(16px,1.5vw,20px);line-height:1.3;margin-bottom:14px}
+.fz-svg{width:100%;height:auto;display:block;overflow:visible;min-height:250px}
+.fz-svg-bars{min-height:260px}.fz-svg-line{min-height:260px}
+.fz-pro .stat-card .stat-value{font-size:clamp(20px,2.1vw,30px);line-height:1.25;overflow-wrap:anywhere}
+.fz-pro .stat-card{min-width:0;padding:clamp(14px,1.8vw,20px);border-radius:18px}
+.fz-pro .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:850px){.fz-cols{grid-template-columns:1fr}.fz-svg{min-height:220px}.fz-svg-bars,.fz-svg-line{min-height:220px}}
+@media(max-width:520px){.fz-cols>.card{padding:12px;border-radius:16px}.fz-svg{min-height:190px}.fz-svg-bars,.fz-svg-line{min-height:190px}.fz-pro .stat-card .stat-value{font-size:21px}}
