@@ -6,14 +6,15 @@
 const PLAN_CONFIG={
   /* Cole aqui os links de pagamento (Mercado Pago, Stripe, Kiwify etc.). Vazio = mostra aviso. */
   checkout:{individual:'',family:''},
+  checkoutAnnual:{individual:'',family:''},
   /* Opcional: link de contato para pedir a assinatura, ex.: 'https://wa.me/5514999999999' */
   contato:'https://wa.me/5514996953220'
 };
 const RANK={free:0,individual:1,family:2};
 const PLANS={
-  free:{name:'Gratuito',price:0,tag:'Para começar',items:['Painel e visão geral','Lançamentos de receitas e despesas','Contas e parcelas','Metas','Configurações e salário']},
-  individual:{name:'Premium',price:9.9,tag:'Mais escolhido',items:['Tudo do Gratuito','Cartões de crédito (limite e fatura)','Contas bancárias e saldos','Veículos e abastecimento','Hora extra','Relatórios financeiros']},
-  family:{name:'Completo',price:19.9,tag:'Tudo liberado',items:['Tudo do Premium','Investimentos','Planejamento futuro','Painel Plus','Família (grupo compartilhado)','Backup completo dos dados']}
+  free:{name:'Gratuito',price:0,annualPrice:0,tag:'Para começar',items:['Visão geral e painel inicial','Lançamentos de receitas e despesas','Contas, parcelas e metas básicas','Calendário financeiro e categorias','Configurações essenciais']},
+  individual:{name:'Premium',price:9.9,annualPrice:99,tag:'Mais escolhido',items:['Tudo do Gratuito','Cartões de crédito, limites e parcelas','Contas bancárias, saldos e formas de pagamento','Veículos: abastecimentos, consumo, manutenção e previsões','Hora extra, metas e simuladores de salário','Central financeira e relatórios avançados']},
+  family:{name:'Completo',price:19.9,annualPrice:199,tag:'Tudo liberado',items:['Tudo do Premium','Investimentos e planejamento futuro','Painel Plus: alertas, tendências e análises','Família com compartilhamento de despesas','Backup completo e ferramentas extras','Acesso a todos os módulos premium']}
 };
 /* plano mínimo para abrir cada aba (abas que não aparecem aqui são do plano Gratuito) */
 const PAGE_PLAN={cards:'individual',accounts:'individual',fuel:'individual',overtime:'individual',reports:'individual',
@@ -54,29 +55,35 @@ function lockedHTML(page,need){
     <div class="plan-locked-acts"><button class="btn primary" data-plan-go="plans">Ver planos</button><button class="btn outline" data-plan-buy="${need}">Assinar ${p.name}</button></div></div>`;
 }
 function fmtDate(d){try{return new Date(d).toLocaleDateString('pt-BR')}catch(e){return ''}}
+let billingPeriod='monthly';
 function plansHTML(){
   const cur=effective(),active=cur!=='free'&&sub&&sub.current_period_end;
+  const period=billingPeriod,formatAnnual=p=>brl(p.annualPrice)+'<small>/ano</small>',formatMonthly=p=>brl(p.price)+'<small>/mês</small>',priceLabel=p=>p.price===0?'Grátis':period==='annual'?(formatAnnual(p)+`<div class="plan-monthly-equivalent">equivale a ${brl(p.annualPrice/12)}/mês</div>`):formatMonthly(p),
+  savings=p=>p.price>0?Math.round((1-p.annualPrice/(p.price*12))*100):0;
   const card=k=>{const p=PLANS[k],mine=k===cur,up=RANK[k]>RANK[cur];
     return `<div class="plan-card2 ${k==='individual'?'featured':''} ${mine?'current':''}">
       ${k==='individual'?'<span class="plan-ribbon">'+p.tag+'</span>':''}
-      <div class="plan-name">${p.name}</div>
-      <div class="plan-price"><b>${brl(p.price)}</b>${p.price?'<small>/mês</small>':''}</div>
-      <p class="muted plan-sub">${k==='free'?p.tag:(k==='family'?'Sem limites: todas as áreas':'Quase tudo, pelo menor preço')}</p>
+      <div class="plan-name">${p.name}</div><div class="plan-price">${priceLabel(p)}</div>
+      <p class="muted plan-sub">${k==='free'?p.tag:(period==='annual'?`Plano anual · ${savings(p)}% de economia`:(k==='family'?'Sem limites: todas as áreas':'Recursos essenciais para sua rotina'))}</p>
       <ul>${p.items.map(i=>'<li>'+i+'</li>').join('')}</ul>
-      ${mine?'<button class="btn outline full" disabled>Seu plano atual</button>':up?`<button class="btn primary full" data-plan-buy="${k}">Assinar ${p.name}</button>`:'<button class="btn outline full" disabled>Incluído no seu plano</button>'}
+      ${mine?'<button class="btn outline full" disabled>Seu plano atual</button>':up?`<button class="btn primary full" data-plan-buy="${k}" data-plan-period="${period}">${period==='annual'?'Solicitar plano anual':'Assinar '+p.name}</button>`:'<button class="btn outline full" disabled>Incluído no seu plano</button>'}
     </div>`};
   return `<div class="page-intro"><div><h3>Planos e assinatura</h3><p class="muted">Seu plano atual: <b>${PLANS[cur].name}</b>${active?' · válido até '+fmtDate(sub.current_period_end):''}</p></div></div>
+    <div class="plan-billing-toggle" role="group" aria-label="Período de cobrança"><button type="button" data-billing-period="monthly" class="${period==='monthly'?'active':''}">Mensal</button><button type="button" data-billing-period="annual" class="${period==='annual'?'active':''}">Anual <span>Economize até 17%</span></button></div>
     <div class="plan-grid">${['free','individual','family'].map(card).join('')}</div>
-    <p class="muted small plan-foot">Cobrança mensal. Depois do pagamento, o plano é liberado na sua conta. Dúvidas? Fale com o suporte.</p>`;
+    <p class="muted small plan-foot">Preços sugeridos: Premium ${brl(9.9)}/mês ou ${brl(99)}/ano; Completo ${brl(19.9)}/mês ou ${brl(199)}/ano. O plano anual equivale a cerca de 2 meses de desconto. A cobrança e liberação do plano ainda precisam ser ativadas pelo suporte enquanto os links de checkout não estiverem configurados.</p>`;
 }
-function buy(k){
-  const url=PLAN_CONFIG.checkout[k],p=PLANS[k];
+
+function buy(k,period='monthly'){
+  const url=period==='annual'?(PLAN_CONFIG.checkoutAnnual[k]||''):PLAN_CONFIG.checkout[k],p=PLANS[k];
   if(url){window.open(url+(url.includes('?')?'&':'?')+'client_reference_id='+encodeURIComponent(user.id)+'&prefilled_email='+encodeURIComponent(user.email||''),'_blank','noopener');return}
-  if(PLAN_CONFIG.contato){window.open(PLAN_CONFIG.contato+(PLAN_CONFIG.contato.includes('?')?'&':'?')+'text='+encodeURIComponent('Olá! Quero assinar o plano '+p.name+' do Salário Inteligente. Meu e-mail: '+(user.email||'')),'_blank','noopener');return}
-  toast('A assinatura online ainda não foi configurada. Peça a ativação do plano '+p.name+' ao administrador.');
+  if(PLAN_CONFIG.contato){const price=period==='annual'?brl(p.annualPrice)+' por ano':brl(p.price)+' por mês';window.open(PLAN_CONFIG.contato+(PLAN_CONFIG.contato.includes('?')?'&':'?')+'text='+encodeURIComponent(`Olá! Quero solicitar o plano ${p.name} ${period==='annual'?'anual':'mensal'} (${price}) do Salário Inteligente. Meu e-mail: ${user.email||''}`),'_blank','noopener');return}
+  toast('A assinatura online ainda não foi configurada. Peça a ativação do plano '+p.name+' '+period+' ao administrador.');
 }
+
 function bindPlans(){
-  document.querySelectorAll('[data-plan-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.planBuy));
+  document.querySelectorAll('[data-plan-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.planBuy,b.dataset.planPeriod||'monthly'));
+  document.querySelectorAll('[data-billing-period]').forEach(b=>b.onclick=()=>{billingPeriod=b.dataset.billingPeriod;renderPage()});
   document.querySelectorAll('[data-plan-go]').forEach(b=>b.onclick=()=>goPage(b.dataset.planGo));
 }
 function decorate(){

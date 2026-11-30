@@ -18,9 +18,6 @@
   <link rel="stylesheet" href="renda-prevista.css">
   <link rel="stylesheet" href="acabamento.css?v=1">
   <link rel="stylesheet" href="personalizacao.css">
-  <link rel="stylesheet" href="horaextra-premium.css?v=6">
-  <link rel="stylesheet" href="horaextra-theme-fix.css?v=1">
-  <link rel="stylesheet" href="veiculos-inteligencia.css?v=1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -30,7 +27,7 @@
     <div class="auth-card">
       <div class="tabs"><button class="tab active" data-auth="login">Entrar</button><button class="tab" data-auth="signup">Criar conta</button></div>
       <form id="authForm">
-        <label>E-mail<input id="authEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></label>
+        <label>E-mail<input id="authEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></label><label class="si-remember-login"><input id="rememberLoginEmail" type="checkbox"> <span>Guardar meu e-mail neste dispositivo para entrar mais rápido</span></label>
         <label>Senha<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
         <label id="nameWrap" class="hidden">Como quer ser chamado?<input id="authName" type="text" placeholder="Seu nome"></label>
         <button class="btn primary full" type="submit" id="authSubmit">Entrar</button>
@@ -44,7 +41,7 @@
         <button class="btn primary full" type="submit" id="saveNewPasswordBtn">Salvar nova senha</button>
         <p class="small" style="text-align:center"><button type="button" id="backToLoginBtn" class="link-btn" style="background:none;border:0;color:var(--accent,#7c8cff);cursor:pointer;text-decoration:underline">Voltar ao login</button></p>
       </form>
-      <p class="muted small">Ambiente de teste. Seus dados financeiros são privados. Configure o Supabase antes de criar usuários.</p>
+      <p class="muted small">A sessão pode ser mantida para você abrir o app já conectado. O e-mail salvo é apenas um atalho; sua senha não é armazenada pelo app.</p>
       <div id="configWarning" class="notice hidden">Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo app.js antes de usar.</div>
     </div>
   </section>
@@ -53,21 +50,25 @@
     <aside class="sidebar">
       <div class="side-brand"><div class="brand-icon">₿</div><span>Salário<br><b>Inteligente</b></span></div>
       <nav id="mainNav">
-        <button class="nav-item active" data-page="dashboard">◫ <span>Início</span></button>
+        <details class="nav-section nav-shortcuts" data-nav-group="daily" open><summary>Mais usados</summary><button class="nav-item active" data-page="dashboard">◫ <span>Início</span></button><button class="nav-item" data-page="transactions">＋ <span>Lançamentos</span></button><button class="nav-item" data-page="fuel">⛽ <span>Veículos</span></button><button class="nav-item" data-page="overtime">⏱ <span>Hora extra</span></button></details>
         <div class="mobile-primary-nav" aria-label="Navegação principal no celular">
+          <button class="nav-item" data-page="dashboard">◫ <span>Início</span></button>
           <button class="nav-item" data-page="transactions">＋ <span>Lançamentos</span></button>
-          <button class="nav-item" data-page="bills">▦ <span>Contas</span></button>
-          <button class="nav-item" data-page="cards">▣ <span>Cartões</span></button>
+          <button class="nav-item" data-page="fuel">⛽ <span>Veículos</span></button>
+          <button class="nav-item" data-page="overtime">⏱ <span>Hora extra</span></button>
           <button class="nav-item mobile-more-toggle" type="button" aria-expanded="false" aria-controls="mobileMorePanel">☰ <span>Mais</span></button>
         </div>
         <div class="mobile-more-panel" id="mobileMorePanel" aria-label="Todas as abas">
           <div class="mobile-more-heading">Todas as áreas <button type="button" class="mobile-more-close" aria-label="Fechar menu">×</button></div>
           <div class="mobile-more-grid">
+            <button class="nav-item" data-page="dashboard">◫ <span>Início</span></button>
+            <button class="nav-item" data-page="transactions">＋ <span>Lançamentos</span></button>
             <button class="nav-item" data-page="finance">◈ <span>Central financeira</span></button>
             <button class="nav-item" data-page="calendar">▦ <span>Calendário financeiro</span></button>
             <button class="nav-item" data-page="planning">⌁ <span>Planejamento</span></button>
             <button class="nav-item" data-page="goals">◎ <span>Metas</span></button>
-            <button class="nav-item" data-page="fuel">⛽ <span>Abastecimento</span></button>
+            <button class="nav-item" data-page="fuel">⛽ <span>Veículos</span></button>
+            <button class="nav-item" data-page="overtime">⏱ <span>Hora extra</span></button>
             <button class="nav-item" data-page="reports">▥ <span>Relatórios</span></button>
             <button class="nav-item" data-page="investments">↗ <span>Investimentos</span></button>
             <button class="nav-item" data-page="family">♧ <span>Família</span></button>
@@ -76,7 +77,6 @@
         </div>
         <details class="nav-section" data-nav-group="finance" open><summary>Finanças</summary>
           <button class="nav-item" data-page="finance">◈ <span>Central financeira</span></button>
-          <button class="nav-item" data-page="transactions">＋ <span>Lançamentos</span></button>
           <button class="nav-item" data-page="bills">▦ <span>Contas e parcelas</span></button>
           <button class="nav-item" data-page="cards">▣ <span>Cartões de crédito</span></button>
         </details>
@@ -85,9 +85,7 @@
           <button class="nav-item" data-page="planning">⌁ <span>Planejamento futuro</span></button>
           <button class="nav-item" data-page="goals">◎ <span>Metas</span></button>
         </details>
-        <details class="nav-section" data-nav-group="mobility"><summary>Veículos</summary>
-          <button class="nav-item" data-page="fuel">⛽ <span>Abastecimento</span></button>
-        </details>
+        
         <details class="nav-section" data-nav-group="analysis"><summary>Análises</summary>
           <button class="nav-item" data-page="reports">▥ <span>Relatórios</span></button>
           <button class="nav-item" data-page="investments">↗ <span>Investimentos</span></button>
@@ -102,7 +100,7 @@
       <div class="side-bottom"><div class="user-mini"><div class="avatar" id="avatar">U</div><div><b id="userName">Usuário</b><small id="userEmail"></small></div></div><button id="logoutBtn" class="btn ghost full">Sair da conta</button></div>
     </aside>
     <main class="main">
-      <header class="topbar"><div><div class="eyebrow" id="todayLabel"></div><h2 id="pageTitle">Visão geral</h2></div><div class="top-actions"><button class="icon-btn theme-toggle" id="themeToggle" title="Alternar modo escuro" aria-label="Alternar modo escuro">☾</button><button class="btn outline" id="quickExpense">＋ Novo gasto</button><button class="icon-btn" id="bellBtn" title="Notificações">♧<span id="noticeDot" class="dot hidden"></span></button></div></header>
+      <header class="topbar"><div><div class="eyebrow" id="todayLabel"></div><h2 id="pageTitle">Visão geral</h2></div><div class="top-actions"><button class="icon-btn theme-toggle" id="themeToggle" title="Alternar modo escuro" aria-label="Alternar modo escuro">☾</button><button class="btn outline" id="quickExpense">＋ Novo gasto</button><button class="btn ghost si-top-logout" id="logoutTop" type="button" title="Sair da conta">↪ <span>Sair</span></button><button class="icon-btn" id="bellBtn" title="Notificações">♧<span id="noticeDot" class="dot hidden"></span></button></div></header>
       <div id="pageContent"></div>
       <footer>Salário Inteligente · <span id="connectionStatus">Conectando…</span></footer>
     </main>
@@ -190,5 +188,6 @@
   <script src="renda-prevista.js"></script>
   <script src="personalizacao.js"></script>
   <script src="UX-responsiva.js"></script>
+  <script src="evolucao-informacoes.js"></script>
 </body>
 </html>
