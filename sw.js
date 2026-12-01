@@ -1,5 +1,5 @@
 /* Service worker: abre o app mesmo sem rede (rede primeiro, cache como reserva). Dados do banco nunca são cacheados. */
-const C='si-v4';
+const C='si-v5';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('si-')&&k!==C).map(k=>caches.delete(k)));await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
