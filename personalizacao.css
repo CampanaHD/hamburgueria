@@ -90,3 +90,13 @@
 }
 #appView.nav-bottom .side-brand{display:none!important;}
 #appView.nav-bottom .sidebar{display:flex!important;flex-direction:row!important;align-items:center!important;gap:4px!important;}
+
+/* Correção definitiva: os atalhos exclusivos do celular nunca entram na navegação do computador. */
+@media (min-width:801px){
+  #appView.nav-top .mobile-primary-nav,
+  #appView.nav-bottom .mobile-primary-nav,
+  #appView.nav-top .mobile-more-panel,
+  #appView.nav-bottom .mobile-more-panel{display:none!important;}
+  #appView.nav-top #mainNav .nav-shortcuts,
+  #appView.nav-bottom #mainNav .nav-shortcuts{display:contents!important;}
+}

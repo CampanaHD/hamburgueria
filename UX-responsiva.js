@@ -6,7 +6,7 @@
 #appView.nav-top #mainNav::-webkit-scrollbar,#appView.nav-bottom #mainNav::-webkit-scrollbar{display:none!important}
 #appView.nav-top #mainNav .nav-section,#appView.nav-bottom #mainNav .nav-section{display:contents!important}
 #appView.nav-top #mainNav .nav-section summary,#appView.nav-bottom #mainNav .nav-section summary{display:none!important}
-#appView.nav-top #mainNav .mobile-primary-nav,#appView.nav-bottom #mainNav .mobile-primary-nav{display:contents!important}
+#appView.nav-top #mainNav .mobile-primary-nav,#appView.nav-bottom #mainNav .mobile-primary-nav{display:none!important}
 #appView.nav-top #mainNav .mobile-more-toggle,#appView.nav-top #mainNav .mobile-more-panel,#appView.nav-bottom #mainNav .mobile-more-toggle,#appView.nav-bottom #mainNav .mobile-more-panel{display:none!important}
 #appView.nav-top #mainNav .nav-item,#appView.nav-bottom #mainNav .nav-item{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex-direction:row!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important;max-width:none!important;white-space:nowrap!important;overflow:visible!important;gap:7px!important;padding:9px 12px!important;border-radius:10px!important;font-size:13px!important;line-height:1.1!important}
 #appView.nav-top #mainNav .nav-item span,#appView.nav-bottom #mainNav .nav-item span{display:inline!important;white-space:nowrap!important;font-size:12px!important;max-width:none!important;overflow:visible!important;overflow-wrap:normal!important}
