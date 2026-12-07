@@ -27,7 +27,7 @@
   const SK = 'si_vk_state', PK = 'si_vk_params';
   const read = (k, def) => { try { return { ...def, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch (e) { return { ...def }; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignora */ } };
-  const S = read(SK, { veh: '', period: 30, mode: 'week', zero: false, kmode: 'odo' });
+  const S = read(SK, { veh: '', period: 30, mode: 'week', zero: false, kmode: 'odo', tripRoute: 'all', tripPeriod: 'all' });
   let editingTripId = null;
   const P = read(PK, {});
   const persist = () => write(SK, S);
@@ -234,7 +234,8 @@
     const tiles = [
       ts.method === 'tank'
         ? tile('No tanque agora', N(ts.liters, 1) + ' L', `${N(ts.pct, 0)}% de ${N(p.tank, 0)} L`)
-        : tile('Desde o último abastecimento', KM(ts.driven), `média entre abastecimentos: ${KM(ts.avgGap)}`),
+        : tile('Estimativa de uso', KM(ts.driven), `média entre abastecimentos: ${KM(ts.avgGap)}`),
+      (() => { const lastFuel = fr[fr.length - 1], currentOdo = VH.curKm(v), driven = Math.max(0, Number(currentOdo) - Number(lastFuel.odometer)); return tile('Rodado desde o último abastecimento', KM(driven), `Odômetro: ${N(lastFuel.odometer, 0)} → ${N(currentOdo, 0)} km · abastecido em ${dateBR(lastFuel.fuel_date)}`); })(),
       tile('Km até a reserva', KM(ts.usableKm), ts.method === 'tank' ? `reserva de ${N(p.reserve, 0)}% (${N(ts.reserveL, 1)} L)` : 'estimativa pela distância média'),
       tile('Custo do próximo abastecimento', costTxt(refillCost), litersAtRefill > 0 ? '≈ ' + N(litersAtRefill, 1) + ' L' + (p.price ? ' × ' + R(p.price) : '') : ''),
       tile('Combustível por semana', costTxt(cost(weekKm, p)), KM(weekKm) + ' por semana')
@@ -261,9 +262,14 @@
   }
 
   function tripsHTML(v, p) {
-    const rows = VH.trips().filter(t => t.vehicle_id === v.id).sort((a,b) => (b.trip_date||'').localeCompare(a.trip_date||'') || (b.departure_time||'').localeCompare(a.departure_time||''));
-    if (!rows.length) return '<p class="muted">Nenhum deslocamento registrado ainda.</p>';
+    const allRows = VH.trips().filter(t => t.vehicle_id === v.id).sort((a,b) => (b.trip_date||'').localeCompare(a.trip_date||'') || (b.departure_time||'').localeCompare(a.departure_time||''));
     const kmOf=t=>t.km_driven!=null?Number(t.km_driven):(t.start_odometer!=null&&t.end_odometer!=null?Math.max(0,Number(t.end_odometer)-Number(t.start_odometer)):0);
+    const routeKey=t=>`${(t.origin||'').trim()} → ${(t.destination||'').trim()}`;
+    const routes=[...new Set(allRows.filter(t=>t.origin&&t.destination).map(routeKey))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    const routeOptions=[['all','Todos os trajetos'],...routes.map(x=>[x,x])];
+    const route=S.tripRoute||'all', period=S.tripPeriod||'all';
+    const since=period==='all'?'':iso(addDays(new Date(),-Number(period)));
+    const rows=allRows.filter(t=>(route==='all'||routeKey(t)===route)&&(!since||t.trip_date>=since));
     const fuel=t=>cost(kmOf(t),p)||0, extra=t=>Number(t.extra_cost||0);
     const totalKm=sumBy(rows,kmOf), totalFuel=sumBy(rows,fuel), totalExtra=sumBy(rows,extra);
     const days={}; rows.forEach(t=>{const d=t.trip_date;days[d]??={date:d,count:0,km:0,fuel:0,extra:0};days[d].count++;days[d].km+=kmOf(t);days[d].fuel+=fuel(t);days[d].extra+=extra(t)});
@@ -271,7 +277,14 @@
     const tile=(a,b,s='')=>`<div class="vh-tile"><small>${a}</small><b>${b}</b><span>${s}</span></div>`;
     const trs=rows.map(t=>{const k=kmOf(t),f=fuel(t);return `<tr><td>${dateBR(t.trip_date)}<br><small>${t.departure_time||'—'}${t.arrival_time?' – '+t.arrival_time:''}</small></td><td>${esc(t.origin||'—')} → ${esc(t.destination||'—')}</td><td>${k?KM(k):'—'}</td><td>${k?R(f):'—'}</td><td>${extra(t)?R(extra(t)):'—'}</td><td><b>${k||extra(t)?R(f+extra(t)):'—'}</b></td><td><button class="mini-btn" data-vkt-edit="${t.id}">Editar</button><button class="mini-btn danger" data-vkt-del="${t.id}">Excluir</button></td></tr>`}).join('');
     const daysRows=daily.map(d=>`<tr><td>${dateBR(d.date)}</td><td>${d.count}</td><td>${KM(d.km)}</td><td>${R(d.fuel)}</td><td>${R(d.extra)}</td><td><b>${R(d.fuel+d.extra)}</b></td></tr>`).join('');
-    return `<div class="vh-calc">${tile('Deslocamentos',rows.length,'no histórico')}${tile('Distância total',KM(totalKm),'soma dos trechos')}${tile('Combustível estimado',R(totalFuel),'consumo configurado')}${tile('Gastos extras',R(totalExtra),'informados manualmente')}${tile('Custo total estimado',R(totalFuel+totalExtra),'combustível + extras')}</div><h4 class="vk-h">Comparação por dia</h4><div class="table-wrap"><table><thead><tr><th>Dia</th><th>Trechos</th><th>KM</th><th>Combustível</th><th>Extras</th><th>Total</th></tr></thead><tbody>${daysRows}</tbody></table></div><h4 class="vk-h">Todos os deslocamentos</h4><div class="table-wrap"><table><thead><tr><th>Data / horário</th><th>Trecho</th><th>KM</th><th>Combustível</th><th>Extra</th><th>Total</th><th></th></tr></thead><tbody>${trs}</tbody></table></div>`;
+    const routeStats={};
+    rows.filter(t=>t.origin&&t.destination).forEach(t=>{const k=routeKey(t);routeStats[k]??={name:k,count:0,km:0,fuel:0,extra:0,days:new Set()};const x=routeStats[k];x.count++;x.km+=kmOf(t);x.fuel+=fuel(t);x.extra+=extra(t);x.days.add(t.trip_date)});
+    const summaries=Object.values(routeStats).sort((a,b)=>b.fuel+b.extra-(a.fuel+a.extra)).map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${x.count}</td><td>${x.days.size}</td><td>${KM(x.km)}</td><td>${R(x.fuel)}</td><td>${R(x.extra)}</td><td><b>${R(x.fuel+x.extra)}</b></td><td>${x.km?R((x.fuel+x.extra)/x.km)+'/km':'—'}</td></tr>`).join('');
+    return `<div class="vh-form" style="margin:10px 0"><div class="form-grid"><label>Trajeto para analisar<select id="vkTripRoute">${routeOptions.map(([k,l])=>`<option value="${esc(k)}" ${route===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label><label>Período<select id="vkTripPeriod"><option value="all" ${period==='all'?'selected':''}>Todo o histórico</option><option value="30" ${period==='30'?'selected':''}>Últimos 30 dias</option><option value="90" ${period==='90'?'selected':''}>Últimos 90 dias</option><option value="180" ${period==='180'?'selected':''}>Últimos 180 dias</option></select></label></div></div>
+      ${!allRows.length?'<p class="muted">Nenhum deslocamento registrado ainda. Adicione os trajetos no formulário diário para começar a montar seus relatórios.</p>':`<div class="vh-calc">${tile('Viagens no filtro',rows.length,'deslocamentos registrados')}${tile('Distância total',KM(totalKm),'soma dos trechos')}${tile('Combustível estimado',R(totalFuel),'consumo e preço configurados')}${tile('Gastos extras',R(totalExtra),'pedágios, estacionamento etc.')}${tile('Custo total',R(totalFuel+totalExtra),'combustível + extras')}${tile('Custo médio por km',totalKm?R((totalFuel+totalExtra)/totalKm)+'/km':'—','no filtro selecionado')}</div>
+      <h4 class="vk-h">Resumo por trajeto</h4><p class="muted">Compare quanto custa sair de cada origem e chegar ao destino, quantas vezes você fez o percurso e a média de gasto por quilômetro.</p><div class="table-wrap"><table><thead><tr><th>Trajeto</th><th>Viagens</th><th>Dias</th><th>KM</th><th>Combustível</th><th>Extras</th><th>Total gasto</th><th>Custo/km</th></tr></thead><tbody>${summaries||'<tr><td colspan="8">Não há trajetos com origem e destino preenchidos nesse período.</td></tr>'}</tbody></table></div>
+      <h4 class="vk-h">Comparação por dia</h4><div class="table-wrap"><table><thead><tr><th>Dia</th><th>Trechos</th><th>KM</th><th>Combustível</th><th>Extras</th><th>Total</th></tr></thead><tbody>${daysRows||'<tr><td colspan="6">Sem dados no período.</td></tr>'}</tbody></table></div>
+      <h4 class="vk-h">Detalhamento das viagens</h4><div class="table-wrap"><table><thead><tr><th>Data / horário</th><th>Trecho</th><th>KM</th><th>Combustível</th><th>Extra</th><th>Total</th><th></th></tr></thead><tbody>${trs||'<tr><td colspan="7">Nenhuma viagem encontrada com esses filtros.</td></tr>'}</tbody></table></div>`}`;
   }
 
   function html() {
@@ -527,7 +540,7 @@
 
   function bind() {
     const root = g('vkRoot'); if (!root) return;
-    g('vkVeh').onchange = () => { S.veh = g('vkVeh').value; persist(); fillParams(); fillForm(); refresh(); };
+    g('vkVeh').onchange = () => { S.veh = g('vkVeh').value; S.tripRoute = 'all'; persist(); fillParams(); fillForm(); refresh(); };
     g('vkPer').onchange = () => { S.period = Number(g('vkPer').value); persist(); refresh(); };
     g('vkZero').onchange = () => { S.zero = g('vkZero').checked; persist(); refresh(); };
 
@@ -550,6 +563,10 @@
     ['qcKm', 'qcP', 'qcC', 'qcT'].forEach(id => { g(id).oninput = quick; });
     g('qcF').onchange = quick;
 
+    root.addEventListener('change', e => {
+      if (e.target.id === 'vkTripRoute') { S.tripRoute = e.target.value; persist(); refresh(); }
+      if (e.target.id === 'vkTripPeriod') { S.tripPeriod = e.target.value; persist(); refresh(); }
+    });
     root.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.vkMode) { S.mode = b.dataset.vkMode; persist(); refresh(); }
