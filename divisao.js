@@ -190,22 +190,32 @@
     }
 
     const sub = $('txSubcategory')?.value || null;
-    const base = {user_id:user.id, description:$('txDescription').value.trim(), category:$('txCategory').value, transaction_date:$('txDate').value, due_date:$('txDueDate')?.value || null, kind:txKind, is_paid:isPaid, notes:$('txNotes').value.trim()};
     const card = method === 'Crédito' ? ($('txCard')?.value || null) : null;
+    if (method === 'Crédito') {
+      const available = (typeof creditCards !== 'undefined' ? creditCards : []).filter(c => c.is_active !== false);
+      if (!card || !available.some(c => c.id === card)) return toast('Selecione um cartão de crédito válido antes de salvar.');
+    }
+    const cardName = card ? ((typeof creditCards !== 'undefined' ? creditCards : []).find(c => c.id === card)?.name || '') : '';
+    const notes = [ $('txNotes').value.trim(), card ? `[cartao:${card}]` : '', cardName ? `Cartão: ${cardName}` : '' ].filter(Boolean).join(' · ');
+    const base = {user_id:user.id, description:$('txDescription').value.trim(), category:$('txCategory').value, transaction_date:$('txDate').value, due_date:$('txDueDate')?.value || null, kind:txKind, is_paid:isPaid, notes};
 
     const run = withSub => {
       const b = withSub ? {...base, subcategory:sub} : base;
-      if (id) return sb.from('transactions').update({...b, amount, account_id:$('txAccount')?.value || null, payment_method:method, card_id:card}).eq('id', id);
+      if (id) return sb.from('transactions').update({...b, amount, account_id:method === 'Crédito' ? null : ($('txAccount')?.value || null), payment_method:method, card_id:card}).eq('id', id).select('id,card_id').single();
       if (list.length > 1) {
         const group = '[divisao:' + Date.now() + ']';
         return sb.from('transactions').insert(list.map((p, i) => ({...b, amount:p.amount, account_id:p.account_id, payment_method:method, card_id:null, notes:[base.notes, group, `Parte ${i+1}/${list.length}`].filter(Boolean).join(' · ')})));
       }
-      return sb.from('transactions').insert({...b, amount, account_id:method === 'Crédito' ? null : ($('txAccount')?.value || null), payment_method:method, card_id:card});
+      return sb.from('transactions').insert({...b, amount, account_id:method === 'Crédito' ? null : ($('txAccount')?.value || null), payment_method:method, card_id:card}).select('id,card_id').single();
     };
     // Se o banco ainda não tem a coluna "subcategory", salva sem ela e avisa.
     let r = await run(true), noSub = false;
     if (r.error && /subcategory/i.test(r.error.message || '')) { r = await run(false); noSub = !r.error; }
     if (r.error) return toast(r.error.message);
+    if (method === 'Crédito' && r.data?.id && r.data?.card_id !== card) {
+      const fix = await sb.from('transactions').update({card_id:card, account_id:null, payment_method:'Crédito'}).eq('id', r.data.id);
+      if (fix.error) return toast('Lançamento salvo, mas não foi possível vincular o cartão: ' + fix.error.message);
+    }
 
     const share = !!$('txShareFamily')?.checked;
     if (!id && share && familyOwnerId) {
